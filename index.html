@@ -47,10 +47,13 @@ async function open_(){const s=await getDoc(doc(db,'planicies',pid));if(!s.exist
 function menu(){card=null;ui.textContent='';el('h2',P.name);el('div',R.length+' cohetes en la planicie',{id:'total'});el('div','Código de la planicie: '+pid);
  btn('Compartir link',()=>{const url=location.href;navigator.share?navigator.share({title:P.name,text:'Déjame un cohete 🎆',url}).catch(()=>{}):navigator.clipboard.writeText(url).then(()=>alert('Link copiado'))});
  if(owner){const ready=Date.now()>=P.open.toMillis();
-  el('h3',ready?'¡Ya puedes lanzar tus cohetes! 🎉':'??:??:?? Faltan para lanzar tus cohetes');
+  el('h3',ready?'¡Ya puedes lanzar tus cohetes! 🎉':left(),{id:ready?'':'cd'});
   if(ready)btn('Lanzar todos en orden',()=>{seq=true;launch(0)});
   el('p','Toca un cohete para verlo')}
  else{btn('Dejar un cohete 🚀',add);btn('Crear mi propia planicie',()=>location.href=location.pathname)}}
+function left(){const s=Math.max(0,Math.ceil((P.open.toMillis()-Date.now())/1000)),z=n=>String(n).padStart(2,'0');
+ return(s>=86400?Math.floor(s/86400)+'d ':'')+z(Math.floor(s/3600)%24)+':'+z(Math.floor(s/60)%60)+':'+z(s%60)+' Faltan para lanzar tus cohetes'}
+setInterval(()=>{const t=$('cd');if(t)Date.now()>=P.open.toMillis()?menu():t.textContent=left()},1000);
 function add(){ui.textContent='';const n=el('input','',{placeholder:'Tu nombre',maxLength:20});el('br');
  const m=el('textarea','',{placeholder:'Tu mensaje',maxLength:200,rows:3});el('br');const d=select(DIS),e=select(EXP);
  const c=colors('Color del cohete',COL[0]),c2=colors('Color del diseño',COL[9]),x=colors('Color de la explosión',COL[5]);
