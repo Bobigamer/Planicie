@@ -1,0 +1,98 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Planicie Estrellada</title>
+<style>body{margin:0;background:#000;color:#fff;font:15px system-ui;text-align:center}canvas{position:fixed;inset:0}
+#ui{position:fixed;left:8px;right:8px;top:8px;max-height:62vh;overflow:auto;background:#0009;border-radius:16px;padding:10px}
+input,textarea,select,button{font:inherit;padding:9px;margin:3px;border-radius:9px;border:0;max-width:95%}button{background:#ffb938;font-weight:700}
+label{display:inline-block;margin:4px}.s{width:28px;height:28px;border-radius:14px;border:2px solid #000;padding:0}.on{border-color:#fff}</style>
+<canvas id="c"></canvas><div id="ui">Cargando…</div>
+<script type="module">
+import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import{getFirestore,doc,collection,getDoc,setDoc,onSnapshot,writeBatch,Timestamp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const db=getFirestore(initializeApp({apiKey:"AIzaSyBUSHiXx5w5-48cuuRdJjRkX2zBWIWUrWo",authDomain:"planicie-518.firebaseapp.com",projectId:"planicie-518",appId:"1:732341545897:web:94830ce74bf9f5b63632b8"}));
+const BIO={"Normal":["#2e7d32","🌳🌷"],"Polo Norte":["#dfefff","🌲⛄🐧"],"Desierto":["#d9a95b","🌵🪨"],"Playa":["#e8d29a","🌴🐚🦀"],"Otoño":["#a8581f","🍁🍂🌳"],"Sakura":["#7fae6a","🌸🏮"],"Volcán":["#3a2320","🌋🔥🪨"],"Caramelo":["#f49ac1","🍭🍬🧁"],"Luna":["#8d8d99","🪨🛸👽"],"Pantano":["#39543a","🍄🐸🌿"],"Selva":["#14633a","🌴🦜🐒"],"Montañas":["#56705f","⛰️🌲🦌"]};
+const EXTRA="🌲🌳🌴🌵🌸🌻🌷🌹🍄⛄🏠⛺🏰🎡🪨🦌🐇🐈🐕🔥🎈🏮🪵⛲".match(/\p{Extended_Pictographic}/gu);
+const DIS=["Rayas","Puntos","Liso","Zigzag","Estrellas","Corazones","Cuadros","Flores","Lunas","Rayos"];
+const EXP=["Redonda","Corazón","Estrella","Lluvia","Doble anillo","Espiral","Flor","Cuadrado","Arcoíris","Galaxia"];
+const COL=["#ff3b5c","#ff8a00","#ffd60a","#7cff4f","#00e5a8","#35d7ff","#3d6bff","#9b5cff","#ff5ce1","#ffffff","#c0c0c0","#8b4a2b"];
+const OPEN=new Date(2027,0,1),$=i=>document.getElementById(i),ui=$('ui');
+const hex=v=>/^#[0-9a-f]{6}$/i.test(v)?v:'#ffffff';
+let P=null,pid=(new URLSearchParams(location.search).get('p')||'').toUpperCase(),owner=false,R=[],parts=[],fly=null,cur=-1,seq=false,card=null;
+function el(tag,text,props,parent=ui){const e=document.createElement(tag);if(text)e.textContent=text;Object.assign(e,props);parent.appendChild(e);return e}
+const btn=(t,f,p)=>el('button',t,{onclick:f},p);
+const select=list=>{const s=el('select');list.forEach((t,i)=>el('option',t,{value:i},s));return s};
+function colors(label,init){el('div',label);const d=el('div'),o={v:init};COL.forEach(c=>{const b=btn('',()=>{o.v=c;[...d.children].forEach(x=>x.classList.remove('on'));b.classList.add('on')},d);b.className='s'+(c==init?' on':'');b.style.background=c});return o}
+const sha=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))].map(b=>b.toString(16).padStart(2,'0')).join('').slice(0,8).toUpperCase();
+const mine=()=>{try{return localStorage.getItem('clave')||''}catch(e){return''}};
+const fail=e=>alert('Algo falló: '+(e.code||e.message));
+
+function home(){ui.textContent='';el('h2','🎆 Planicie Estrellada');btn('Crear mi planicie',create);el('br');
+ const k=el('input','',{placeholder:'Tu código secreto',value:mine()});
+ btn('Entrar como dueño',async()=>{const c=k.value.trim().toUpperCase();if(!c)return;try{localStorage.setItem('clave',c)}catch(e){}location.search='?p='+await sha(c)})}
+function create(){ui.textContent='';const n=el('input','',{placeholder:'Nombre de tu planicie',maxLength:30});el('br');
+ el('label','Bioma ');const b=select(Object.keys(BIO));el('br');
+ const s1=el('input','',{type:'color',value:'#050722'}),s2=el('input','',{type:'color',value:'#2b2a6b'});el('div','↑ colores del cielo (arriba y abajo)');
+ const boxes=EXTRA.map(x=>{const l=el('label');const c=el('input','',{type:'checkbox',value:x},l);el('span',x,{},l);return c});
+ const prev=()=>P={bio:Object.keys(BIO)[b.value],s1:s1.value,s2:s2.value,deco:boxes.filter(c=>c.checked).map(c=>c.value)};
+ ui.oninput=prev;prev();el('br');
+ btn('Crear planicie',async()=>{if(!n.value.trim())return alert('Ponle nombre');
+  const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789',key=[...crypto.getRandomValues(new Uint8Array(12))].map(x=>A[x%A.length]).join(''),id=await sha(key);
+  try{await setDoc(doc(db,'planicies',id),{...prev(),name:n.value.trim(),open:Timestamp.fromDate(OPEN)})}catch(e){return fail(e)}
+  ui.oninput=null;try{localStorage.setItem('clave',key)}catch(e){}
+  ui.textContent='';el('h2','⚠️ GUARDA ESTO');el('p','Sin tu código secreto no podrás lanzar tus cohetes. No se puede recuperar. No lo compartas.');
+  el('h2',key,{style:'user-select:all'});btn('Copiar código',()=>navigator.clipboard.writeText(key));
+  btn('Ya lo guardé',()=>location.search='?p='+id)})}
+
+async function open_(){const s=await getDoc(doc(db,'planicies',pid));if(!s.exists()){home();el('p','Esa planicie no existe');return}
+ P=s.data();owner=!!mine()&&await sha(mine())===pid;
+ onSnapshot(collection(db,'planicies',pid,'cohetes'),q=>{R=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.t-b.t);const t=$('total');if(t)t.textContent=R.length+' cohetes en la planicie'},fail);menu()}
+function menu(){card=null;ui.textContent='';el('h2',P.name);el('div',R.length+' cohetes en la planicie',{id:'total'});el('div','Código de la planicie: '+pid);
+ btn('Compartir link',()=>{const url=location.href;navigator.share?navigator.share({title:P.name,text:'Déjame un cohete 🎆',url}).catch(()=>{}):navigator.clipboard.writeText(url).then(()=>alert('Link copiado'))});
+ if(owner){const ready=Date.now()>=P.open.toMillis();
+  el('h3',ready?'¡Ya puedes lanzar tus cohetes! 🎉':'??:??:?? Faltan para lanzar tus cohetes');
+  if(ready)btn('Lanzar todos en orden',()=>{seq=true;launch(0)});
+  el('p','Toca un cohete para verlo')}
+ else{btn('Dejar un cohete 🚀',add);btn('Crear mi propia planicie',()=>location.href=location.pathname)}}
+function add(){ui.textContent='';const n=el('input','',{placeholder:'Tu nombre',maxLength:20});el('br');
+ const m=el('textarea','',{placeholder:'Tu mensaje',maxLength:200,rows:3});el('br');const d=select(DIS),e=select(EXP);
+ const c=colors('Color del cohete',COL[0]),c2=colors('Color del diseño',COL[9]),x=colors('Color de la explosión',COL[5]);
+ const get=()=>({n:n.value.trim(),c:c.v,c2:c2.v,x:x.v,d:+d.value,e:+e.value,t:Date.now()});
+ btn('Probar',()=>{fly={r:get(),y:innerHeight-80,test:true};ui.style.display='none'});
+ const go=btn('Dejar cohete en la planicie',async()=>{if(!n.value.trim()||!m.value.trim())return alert('Falta nombre o mensaje');go.disabled=true;
+  const ref=doc(collection(db,'planicies',pid,'cohetes')),w=writeBatch(db);w.set(ref,get());w.set(doc(db,'planicies',pid,'msgs',ref.id),{m:m.value.trim()});
+  try{await w.commit();menu();el('p','¡Tu cohete quedó en la planicie! ✨')}catch(err){go.disabled=false;fail(err)}});
+ btn('Volver',menu)}
+async function launch(i){const r=R[i];if(!r){seq=false;return menu()}cur=i;card=null;
+ let m;try{m=(await getDoc(doc(db,'planicies',pid,'msgs',r.id))).data().m}catch(e){seq=false;return fail(e)}
+ fly={r:{...r,m},y:innerHeight-80};ui.style.display='none'}
+function show(r){card=r;ui.style.display='';ui.textContent='';el('h2',r.m,{style:'white-space:pre-wrap;overflow-wrap:anywhere'});el('p','— '+r.n);
+ btn('Siguiente',()=>seq||cur+1<R.length?launch(cur+1):menu());btn('Compartir imagen',share);btn('Cerrar',()=>{seq=false;menu()})}
+function share(){const k=document.createElement('canvas'),q=k.getContext('2d');k.width=1080;k.height=1350;
+ const gr=q.createLinearGradient(0,0,0,1350);gr.addColorStop(0,hex(P.s1));gr.addColorStop(1,hex(P.s2));q.fillStyle=gr;q.fillRect(0,0,1080,1350);
+ q.fillStyle=hex(card.x);for(let i=0;i<90;i++){const a=i*.7,l=120+i%5*40;q.fillRect(540+Math.cos(a)*l,380+Math.sin(a)*l,10,10)}
+ q.fillStyle='#fff';q.textAlign='center';q.font='bold 54px system-ui';q.fillText(P.name,540,100);
+ q.font='48px system-ui';let line='',y=760;for(const ch of card.m){if(q.measureText(line+ch).width>940||ch=='\n'){q.fillText(line,540,y);y+=64;line=ch=='\n'?'':ch}else line+=ch}
+ q.fillText(line,540,y);q.fillText('— '+card.n,540,y+100);
+ k.toBlob(b=>{const f=new File([b],'cohete.png',{type:'image/png'});if(navigator.canShare?.({files:[f]}))navigator.share({files:[f]}).catch(()=>{});else el('a','Descargar imagen',{href:URL.createObjectURL(b),download:'cohete.png',style:'color:#fff;display:block'})})}
+
+const cv=$('c'),g=cv.getContext('2d');
+const spot=i=>[30+(i*97)%(innerWidth-60),innerHeight-40-(i*37)%110];
+function rocket(r,x,y){g.fillStyle=hex(r.c);g.fillRect(x-9,y-36,18,36);g.beginPath();g.moveTo(x-12,y-36);g.lineTo(x,y-54);g.lineTo(x+12,y-36);g.fill();
+ g.fillStyle=hex(r.c2);g.font='11px system-ui';g.textAlign='center';const s=['▬','●','','〰','★','♥','■','✿','☾','ϟ'][r.d%10];for(let i=8;i<34;i+=11)g.fillText(s,x,y-36+i+3)}
+function boom(r,x,y){for(let i=0;i<140;i++){const a=i/140*6.283,e=r.e%10;let v=4,vx,vy;
+ if(e==2)v=2+3*Math.abs(Math.cos(a*2.5))**3;if(e==3||e==9)v=Math.random()*5;if(e==4)v=i%2?2:4.5;if(e==5)v=i/30;if(e==6)v=1+4*Math.abs(Math.sin(a*4));if(e==7)v=3/Math.max(Math.abs(Math.cos(a)),Math.abs(Math.sin(a)));
+ const b=e==5?a*4:e==9?a+v:a;vx=Math.cos(b)*v;vy=Math.sin(b)*v*(e==9?.4:1);
+ if(e==1){vx=4*Math.sin(a)**3;vy=-(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))/4}
+ parts.push({x,y,vx,vy,l:1,w:e==3?.1:.03,c:e==8?`hsl(${i*3},100%,60%)`:hex(r.x)})}}
+(function loop(){requestAnimationFrame(loop);const W=innerWidth,H=innerHeight;if(cv.width!=W||cv.height!=H){cv.width=W;cv.height=H}
+ const p=P||{s1:'#050722',s2:'#2b2a6b',bio:'Normal',deco:[]},bio=BIO[p.bio]||BIO.Normal;
+ const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,hex(p.s1));gr.addColorStop(1,hex(p.s2));g.fillStyle=gr;g.fillRect(0,0,W,H);
+ g.fillStyle='#fff';for(let i=0;i<120;i++)g.fillRect((i*137)%W,(i*89)%(H*.7),i%7?1:2,i%7?1:2);
+ g.fillStyle=bio[0];g.beginPath();g.ellipse(W/2,H+40,W,230,0,0,7);g.fill();
+ const d=[...bio[1].match(/\p{Extended_Pictographic}/gu),...(p.deco||[])].slice(0,30);g.font='30px system-ui';g.textAlign='center';g.fillStyle='#fff';
+ for(let i=0;i<Math.max(14,d.length);i++)g.fillText(d[i%d.length],(i*71+20)%W,H-150+(i*53)%70);
+ R.forEach((r,i)=>{const[x,y]=spot(i);rocket(r,x,y);if(owner){g.fillStyle='#fff';g.font='12px system-ui';g.fillText(String(r.n).slice(0,20),x,y+14)}});
+ if(fly){rocket(fly.r,W/2,fly.y);fly.y-=7;if(fly.y<H*.3){const f=fly;fly=null;boom(f.r,W/2,f.y);setTimeout(()=>f.test?ui.style.display='':show(f.r),1800)}}
+ parts=parts.filter(q=>q.l>0);for(const q of parts){q.x+=q.vx;q.y+=q.vy;q.vx*=.97;q.vy=q.vy*.97+q.w;q.l-=.01;g.globalAlpha=Math.max(0,q.l);g.fillStyle=q.c;g.fillRect(q.x,q.y,4,4)}g.globalAlpha=1})();
+cv.onclick=ev=>{if(!owner||fly)return;const i=R.findIndex((r,i)=>{const[x,y]=spot(i);return Math.abs(ev.clientX-x)<18&&ev.clientY<y+10&&ev.clientY>y-55});if(i<0)return;
+ if(Date.now()<P.open.toMillis())alert('Cohete de '+R[i].n+'. El mensaje se abre el 1 de enero 🔒');else{seq=false;launch(i)}};
+pid?open_().catch(fail):home();
+</script></html>
