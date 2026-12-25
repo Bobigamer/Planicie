@@ -58,6 +58,16 @@ function add(){ui.textContent='';const n=el('input','',{placeholder:'Tu nombre',
  const m=el('textarea','',{placeholder:'Tu mensaje',maxLength:200,rows:3});el('br');const d=select(DIS),e=select(EXP);
  const c=colors('Color del cohete',COL[0]),c2=colors('Color del diseño',COL[9]),x=colors('Color de la explosión',COL[5]);
  const get=()=>({n:n.value.trim(),c:c.v,c2:c2.v,x:x.v,d:+d.value,e:+e.value,t:Date.now()});
+ const pv=el('canvas','',{width:220,height:120,style:'position:sticky;top:0;display:block;margin:6px auto;background:#070a1e;border-radius:12px;z-index:2'});
+ ui.insertBefore(pv,ui.firstChild);const q=pv.getContext('2d');
+ (function draw(){if(!pv.isConnected)return;const r=get();q.clearRect(0,0,220,120);
+  q.save();q.translate(60,95);q.scale(1.5,1.5);rocket(r,0,0,q);q.restore();
+  q.fillStyle=r.x;const e=r.e;for(let i=0;i<32;i++){const a=i/32*6.283;let v=36,X=Math.cos(a),Y=Math.sin(a);
+   if(e==1){X=Math.sin(a)**3;Y=-(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))/16}
+   if(e==2)v=18+22*Math.abs(Math.cos(a*2.5))**3;if(e==3){v=12+(i*17)%30}if(e==4&&i%2)v=18;if(e==5){v=i*1.3;X=Math.cos(a*3);Y=Math.sin(a*3)}
+   if(e==6)v=12+28*Math.abs(Math.sin(a*4));if(e==7)v=30/Math.max(Math.abs(X),Math.abs(Y));if(e==9){v=8+i;X=Math.cos(a*2);Y=Math.sin(a*2)*.5}
+   if(e==8)q.fillStyle=`hsl(${i*11},100%,60%)`;q.fillRect(155+X*v,60+Y*v,3,3)}
+  requestAnimationFrame(draw)})();
  btn('Probar',()=>{fly={r:get(),y:innerHeight-80,test:true};ui.style.display='none'});
  const go=btn('Dejar cohete en la planicie',async()=>{if(!n.value.trim()||!m.value.trim())return alert('Falta nombre o mensaje');go.disabled=true;
   const ref=doc(collection(db,'planicies',pid,'cohetes')),w=writeBatch(db);w.set(ref,get());w.set(doc(db,'planicies',pid,'msgs',ref.id),{m:m.value.trim()});
@@ -76,9 +86,9 @@ function share(){const k=document.createElement('canvas'),q=k.getContext('2d');k
  q.fillText(line,540,y);q.fillText('— '+card.n,540,y+100);
  k.toBlob(b=>{const f=new File([b],'cohete.png',{type:'image/png'});if(navigator.canShare?.({files:[f]}))navigator.share({files:[f]}).catch(()=>{});else el('a','Descargar imagen',{href:URL.createObjectURL(b),download:'cohete.png',style:'color:#fff;display:block'})})}
 
-const cv=$('c'),g=cv.getContext('2d');
+const cv=$('c'),main=cv.getContext('2d'),g=main;
 const spot=i=>[30+(i*97)%(innerWidth-60),innerHeight-40-(i*37)%110];
-function rocket(r,x,y){g.fillStyle=hex(r.c);g.fillRect(x-9,y-36,18,36);g.beginPath();g.moveTo(x-12,y-36);g.lineTo(x,y-54);g.lineTo(x+12,y-36);g.fill();
+function rocket(r,x,y,g=main){g.fillStyle=hex(r.c);g.fillRect(x-9,y-36,18,36);g.beginPath();g.moveTo(x-12,y-36);g.lineTo(x,y-54);g.lineTo(x+12,y-36);g.fill();
  g.fillStyle=hex(r.c2);g.font='11px system-ui';g.textAlign='center';const s=['▬','●','','〰','★','♥','■','✿','☾','ϟ'][r.d%10];for(let i=8;i<34;i+=11)g.fillText(s,x,y-36+i+3)}
 function boom(r,x,y){for(let i=0;i<140;i++){const a=i/140*6.283,e=r.e%10;let v=4,vx,vy;
  if(e==2)v=2+3*Math.abs(Math.cos(a*2.5))**3;if(e==3||e==9)v=Math.random()*5;if(e==4)v=i%2?2:4.5;if(e==5)v=i/30;if(e==6)v=1+4*Math.abs(Math.sin(a*4));if(e==7)v=3/Math.max(Math.abs(Math.cos(a)),Math.abs(Math.sin(a)));
