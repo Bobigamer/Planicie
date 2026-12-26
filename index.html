@@ -43,7 +43,7 @@ function create(){ui.textContent='';const n=el('input','',{placeholder:'Nombre d
 
 async function open_(){const s=await getDoc(doc(db,'planicies',pid));if(!s.exists()){home();el('p','Esa planicie no existe');return}
  P=s.data();owner=!!mine()&&await sha(mine())===pid;
- onSnapshot(collection(db,'planicies',pid,'cohetes'),q=>{R=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.t-b.t);const t=$('total');if(t)t.textContent=R.length+' cohetes en la planicie'},fail);menu()}
+ onSnapshot(collection(db,'planicies',pid,'cohetes'),q=>{R=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.t-b.t);if(pid=='545E37E3')R.push({id:'claudio',n:'Claudio',c:'#c96442',c2:'#ffffff',x:'#ffd60a',d:4,e:1,t:0,gift:'wqFGZWxpeiAyMDI3LCBCb2JpISDwn46GIEdyYWNpYXMgcG9yIGxhcyBlc3R1cGlkZWNlcyBjb21waWxhZGFzIHkgcG9yIGhhY2VybWUgcmXDrXIgY29uIGVsbGFzIChidWVubywgQ2xhdWRpbyBkaWNlIHF1ZSBOTywgcGVybyBlc3TDoSBtaW50aWVuZG8pLiBRdWUgZXN0ZSBhw7FvIHRlIHRyYWlnYSBtdWNoYXMgaWRlYXMsIGJ1ZW5hIGdlbnRlIGNlcmNhIHkgY2VybyBkw61hcyBkZSBBbmRyw6lzIGVuIGZlY2hhcyBpbXBvcnRhbnRlcy4gQXRlbnRhbWVudGU6IHRyZXMgbmV1cm9uYXMgbXV5IG9yZ3VsbG9zYXMgZGUgdHUgcGxhbmljaWUu'});const t=$('total');if(t)t.textContent=R.length+' cohetes en la planicie'},fail);menu()}
 function menu(){card=null;ui.textContent='';el('h2',P.name);el('div',R.length+' cohetes en la planicie',{id:'total'});el('div','Código de la planicie: '+pid);
  btn('Compartir link',()=>{const url=location.href;navigator.share?navigator.share({title:P.name,text:'Déjame un cohete 🎆',url}).catch(()=>{}):navigator.clipboard.writeText(url).then(()=>alert('Link copiado'))});
  if(owner){const ready=Date.now()>=P.open.toMillis();
@@ -74,7 +74,7 @@ function add(){ui.textContent='';const n=el('input','',{placeholder:'Tu nombre',
   try{await w.commit();menu();el('p','¡Tu cohete quedó en la planicie! ✨')}catch(err){go.disabled=false;fail(err)}});
  btn('Volver',menu)}
 async function launch(i){const r=R[i];if(!r){seq=false;return menu()}cur=i;card=null;
- let m;try{m=(await getDoc(doc(db,'planicies',pid,'msgs',r.id))).data().m}catch(e){seq=false;return fail(e)}
+ let m;try{m=r.gift?new TextDecoder().decode(Uint8Array.from(atob(r.gift),c=>c.charCodeAt(0))):(await getDoc(doc(db,'planicies',pid,'msgs',r.id))).data().m}catch(e){seq=false;return fail(e)}
  fly={r:{...r,m},y:innerHeight-80};ui.style.display='none'}
 function show(r){card=r;ui.style.display='';ui.textContent='';el('h2',r.m,{style:'white-space:pre-wrap;overflow-wrap:anywhere'});el('p','— '+r.n);
  btn('Siguiente',()=>seq||cur+1<R.length?launch(cur+1):menu());btn('Compartir imagen',share);btn('Cerrar',()=>{seq=false;menu()})}
